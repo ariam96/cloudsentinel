@@ -15,6 +15,7 @@ from cloudsentinel.api.v1.router import api_v1_router
 from cloudsentinel.config import Settings, get_settings
 from cloudsentinel.db.session import create_db_engine, create_session_factory
 from cloudsentinel.detection.engine import DetectionEngine
+from cloudsentinel.graph.engine import AttackPathGraphEngine
 from cloudsentinel.logging_config import configure_logging
 from cloudsentinel.services.auth_service import AuthService
 from cloudsentinel.services.scan_service import ScanService
@@ -33,7 +34,11 @@ def create_app(
     session_factory = create_session_factory(engine)
     auth_service = AuthService(cfg)
     detection_engine = DetectionEngine()
-    scan_service = ScanService(detection_runner=detection_engine)
+    graph_engine = AttackPathGraphEngine()
+    scan_service = ScanService(
+        detection_runner=detection_engine,
+        graph_engine=graph_engine,
+    )
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncGenerator[None, None]:

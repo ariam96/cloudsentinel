@@ -25,9 +25,9 @@ Progress tracker across milestones. Items are checked off once implemented and p
 - [x] Detection rules validated against `vulnerable_enterprise` and `secure_baseline`
 
 ## 4. Attack Path Graph Engine
-- [ ] NetworkX `MultiDiGraph` builder (structural vs. exploitable edge layers)
-- [ ] Conditioned transition evaluators and bounded path search
-- [ ] Attack paths and graph projection API endpoints
+- [x] NetworkX `MultiDiGraph` builder (structural vs. exploitable edge layers)
+- [x] Conditioned transition evaluators and bounded path search
+- [x] Attack paths and graph projection API endpoints
 
 ## 5. Risk Scoring & Advisory Remediation
 - [ ] Explainable risk scoring engine and `docs/risk-scoring.md`

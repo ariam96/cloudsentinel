@@ -225,11 +225,27 @@ class ScanService:
                 if self._scoring_engine is not None
                 else None
             )
-            related_ids = [
-                fid
-                for (rid, _uid), fid in rule_to_finding_ids.items()
-                if rid in path.related_rule_ids
-            ]
+            path_resource_uids = {path.entry_uid, path.target_uid, *path.intermediate_uids}
+            for step in path.steps:
+                ev = step.condition.evidence
+                for pol in ev.get("matched_policies", []):
+                    if isinstance(pol, str):
+                        path_resource_uids.add(pol)
+                for rule_ev in ev.get("exposed_rules", []):
+                    if isinstance(rule_ev, dict) and isinstance(
+                        rule_ev.get("security_group_uid"), str
+                    ):
+                        path_resource_uids.add(rule_ev["security_group_uid"])
+                if isinstance(ev.get("target_sg_uid"), str):
+                    path_resource_uids.add(ev["target_sg_uid"])
+
+            related_ids = sorted(
+                {
+                    fid
+                    for (rid, uid), fid in rule_to_finding_ids.items()
+                    if rid in path.related_rule_ids and uid in path_resource_uids
+                }
+            )
             session.add(
                 AttackPathModel(
                     scan_id=scan.id,
