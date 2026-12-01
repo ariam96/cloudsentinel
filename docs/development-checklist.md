@@ -30,9 +30,9 @@ Progress tracker across milestones. Items are checked off once implemented and p
 - [x] Attack paths and graph projection API endpoints
 
 ## 5. Risk Scoring & Advisory Remediation
-- [ ] Explainable risk scoring engine and `docs/risk-scoring.md`
-- [ ] Parameterized advisory remediation templates (AWS CLI + Terraform)
-- [ ] Dashboard summary, trend, and scan comparison APIs
+- [x] Explainable risk scoring engine and `docs/risk-scoring.md`
+- [x] Parameterized advisory remediation templates (AWS CLI + Terraform)
+- [x] Dashboard summary, trend, and scan comparison APIs
 
 ## 6. Frontend Dashboard
 - [ ] React + TypeScript + Vite + Tailwind app setup

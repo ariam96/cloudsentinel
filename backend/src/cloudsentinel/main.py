@@ -17,6 +17,8 @@ from cloudsentinel.db.session import create_db_engine, create_session_factory
 from cloudsentinel.detection.engine import DetectionEngine
 from cloudsentinel.graph.engine import AttackPathGraphEngine
 from cloudsentinel.logging_config import configure_logging
+from cloudsentinel.remediation.engine import DefaultRemediationEngine
+from cloudsentinel.scoring.engine import DefaultRiskScoringEngine
 from cloudsentinel.services.auth_service import AuthService
 from cloudsentinel.services.scan_service import ScanService
 
@@ -35,9 +37,13 @@ def create_app(
     auth_service = AuthService(cfg)
     detection_engine = DetectionEngine()
     graph_engine = AttackPathGraphEngine()
+    scoring_engine = DefaultRiskScoringEngine()
+    remediation_engine = DefaultRemediationEngine()
     scan_service = ScanService(
         detection_runner=detection_engine,
         graph_engine=graph_engine,
+        scoring_engine=scoring_engine,
+        remediation_engine=remediation_engine,
     )
 
     @asynccontextmanager
