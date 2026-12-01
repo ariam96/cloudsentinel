@@ -1,0 +1,99 @@
+name: CloudSentinel CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  backend-quality:
+    name: Backend Lint, Typecheck & Security
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Install Python 3.12 & dependencies
+        run: |
+          uv python install 3.12
+          uv sync --frozen --extra dev
+
+      - name: Ruff lint
+        run: uv run ruff check src tests
+
+      - name: Ruff format check
+        run: uv run ruff format --check src tests
+
+      - name: Mypy strict type check
+        run: uv run mypy src
+
+      - name: Bandit static security scan
+        run: uv run bandit -r src -q
+
+  backend-postgres-tests:
+    name: Backend Tests (PostgreSQL 16 + Alembic)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: cloudsentinel_test
+          POSTGRES_USER: cloudsentinel
+          POSTGRES_PASSWORD: test_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U cloudsentinel -d cloudsentinel_test"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      CLOUDSENTINEL_ENV: test
+      CLOUDSENTINEL_DATABASE_URL: postgresql+psycopg://cloudsentinel:test_password@127.0.0.1:5432/cloudsentinel_test
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Install Python 3.12 & dependencies
+        run: |
+          uv python install 3.12
+          uv sync --frozen --extra dev
+
+      - name: Verify reversible Alembic migrations on PostgreSQL 16
+        run: |
+          uv run alembic upgrade head
+          uv run alembic downgrade base
+          uv run alembic upgrade head
+
+      - name: Run Pytest suite against PostgreSQL 16
+        run: uv run pytest --cov=cloudsentinel --cov-report=term-missing
+
+  docker-build:
+    name: Docker Compose & Backend Image Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate docker-compose.yml
+        run: docker compose config --quiet
+
+      - name: Build backend Docker image
+        run: docker build -f infra/docker/backend.Dockerfile -t cloudsentinel-backend:ci .

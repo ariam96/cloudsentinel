@@ -1,0 +1,39 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: cloudsentinel
+      POSTGRES_USER: cloudsentinel
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-cloudsentinel_dev_password}
+    volumes:
+      - cloudsentinel_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cloudsentinel -d cloudsentinel"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    security_opt:
+      - no-new-privileges:true
+
+  backend:
+    build:
+      context: .
+      dockerfile: infra/docker/backend.Dockerfile
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      CLOUDSENTINEL_ENV: ${CLOUDSENTINEL_ENV:-development}
+      CLOUDSENTINEL_DATABASE_URL: postgresql+psycopg://cloudsentinel:${POSTGRES_PASSWORD:-cloudsentinel_dev_password}@postgres:5432/cloudsentinel
+      CLOUDSENTINEL_JWT_SECRET_KEY: ${CLOUDSENTINEL_JWT_SECRET_KEY:-dev-only-change-me-before-any-non-local-use-32chars}
+      CLOUDSENTINEL_COOKIE_SECURE: ${CLOUDSENTINEL_COOKIE_SECURE:-false}
+      CLOUDSENTINEL_CORS_ORIGINS: ${CLOUDSENTINEL_CORS_ORIGINS:-http://localhost:5173,http://localhost:8080}
+    ports:
+      - "127.0.0.1:8000:8000"
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  cloudsentinel_pgdata:

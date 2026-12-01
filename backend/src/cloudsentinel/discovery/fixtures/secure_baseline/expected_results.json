@@ -1,0 +1,7 @@
+{
+  "scenario": "secure_baseline",
+  "expected_max_critical": 0,
+  "expected_max_high": 0,
+  "expected_attack_path_count": 0,
+  "expected_posture_score_min": 95.0
+}

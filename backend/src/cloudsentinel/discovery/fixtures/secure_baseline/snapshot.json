@@ -1,0 +1,376 @@
+{
+  "environment_name": "secure-baseline-demo",
+  "mode": "demo",
+  "account_id": "222233334444",
+  "regions": ["us-east-1"],
+  "collected_at": "2026-12-01T12:00:00Z",
+  "warnings": [],
+  "resources": [
+    {
+      "resource_uid": "vpc-0b2c3d4e5f6a0001",
+      "resource_type": "vpc",
+      "name": "sec-prod-vpc",
+      "region": "us-east-1",
+      "account_id": "222233334444",
+      "is_public": false,
+      "sensitivity": "medium",
+      "attributes": {
+        "cidr_block": "10.20.0.0/16",
+        "is_default": false,
+        "flow_logs_enabled": true
+      },
+      "tags": {"Environment": "prod", "Baseline": "hardened"}
+    },
+    {
+      "resource_uid": "igw-0b2c3d4e5f6a0001",
+      "resource_type": "internet_gateway",
+      "name": "sec-prod-igw",
+      "region": "us-east-1",
+      "account_id": "222233334444",
+      "is_public": true,
+      "sensitivity": "low",
+      "attributes": {
+        "attached_vpc_ids": ["vpc-0b2c3d4e5f6a0001"]
+      },
+      "tags": {"Environment": "prod"}
+    },
+    {
+      "resource_uid": "subnet-0b2c3d4e5f6a0001",
+      "resource_type": "subnet",
+      "name": "sec-private-app-a",
+      "region": "us-east-1",
+      "account_id": "222233334444",
+      "is_public": false,
+      "sensitivity": "medium",
+      "attributes": {
+        "vpc_id": "vpc-0b2c3d4e5f6a0001",
+        "cidr_block": "10.20.10.0/24",
+        "availability_zone": "us-east-1a",
+        "map_public_ip_on_launch": false
+      },
+      "tags": {"Environment": "prod", "Tier": "private"}
+    },
+    {
+      "resource_uid": "subnet-0b2c3d4e5f6a0002",
+      "resource_type": "subnet",
+      "name": "sec-private-db-a",
+      "region": "us-east-1",
+      "account_id": "222233334444",
+      "is_public": false,
+      "sensitivity": "high",
+      "attributes": {
+        "vpc_id": "vpc-0b2c3d4e5f6a0001",
+        "cidr_block": "10.20.20.0/24",
+        "availability_zone": "us-east-1a",
+        "map_public_ip_on_launch": false
+      },
+      "tags": {"Environment": "prod", "Tier": "database"}
+    },
+    {
+      "resource_uid": "rtb-0b2c3d4e5f6a0001",
+      "resource_type": "route_table",
+      "name": "sec-private-rtb",
+      "region": "us-east-1",
+      "account_id": "222233334444",
+      "is_public": false,
+      "sensitivity": "low",
+      "attributes": {
+        "vpc_id": "vpc-0b2c3d4e5f6a0001",
+        "is_main": true,
+        "associated_subnet_ids": ["subnet-0b2c3d4e5f6a0001", "subnet-0b2c3d4e5f6a0002"],
+        "routes": [
+          {"destination_cidr": "10.20.0.0/16", "target": "local", "state": "active"}
+        ]
+      },
+      "tags": {"Environment": "prod"}
+    },
+    {
+      "resource_uid": "sg-0b2c3d4e5f6a0001",
+      "resource_type": "security_group",
+      "name": "sec-app-sg",
+      "region": "us-east-1",
+      "account_id": "222233334444",
+      "is_public": false,
+      "sensitivity": "low",
+      "attributes": {
+        "vpc_id": "vpc-0b2c3d4e5f6a0001",
+        "description": "Internal HTTPS only from VPC CIDR",
+        "ingress_rules": [
+          {"protocol": "tcp", "from_port": 443, "to_port": 443, "cidrs": ["10.20.0.0/16"], "ipv6_cidrs": [], "source_sgs": []}
+        ],
+        "egress_rules": [
+          {"protocol": "tcp", "from_port": 5432, "to_port": 5432, "cidrs": ["10.20.20.0/24"], "ipv6_cidrs": [], "source_sgs": []}
+        ]
+      },
+      "tags": {"Environment": "prod"}
+    },
+    {
+      "resource_uid": "sg-0b2c3d4e5f6a0002",
+      "resource_type": "security_group",
+      "name": "sec-db-sg",
+      "region": "us-east-1",
+      "account_id": "222233334444",
+      "is_public": false,
+      "sensitivity": "high",
+      "attributes": {
+        "vpc_id": "vpc-0b2c3d4e5f6a0001",
+        "description": "Allow PostgreSQL strictly from sec-app-sg",
+        "ingress_rules": [
+          {"protocol": "tcp", "from_port": 5432, "to_port": 5432, "cidrs": [], "ipv6_cidrs": [], "source_sgs": ["sg-0b2c3d4e5f6a0001"]}
+        ],
+        "egress_rules": []
+      },
+      "tags": {"Environment": "prod"}
+    },
+    {
+      "resource_uid": "i-0b2c3d4e5f6a0001",
+      "resource_type": "ec2_instance",
+      "name": "sec-app-server-01",
+      "region": "us-east-1",
+      "account_id": "222233334444",
+      "is_public": false,
+      "sensitivity": "medium",
+      "attributes": {
+        "instance_type": "t3.medium",
+        "state": "running",
+        "vpc_id": "vpc-0b2c3d4e5f6a0001",
+        "subnet_id": "subnet-0b2c3d4e5f6a0001",
+        "public_ip": null,
+        "private_ip": "10.20.10.12",
+        "security_group_ids": ["sg-0b2c3d4e5f6a0001"],
+        "iam_instance_profile_role_arn": "arn:aws:iam::222233334444:role/sec-app-least-priv-role",
+        "http_tokens": "required"
+      },
+      "tags": {"Environment": "prod", "Baseline": "hardened"}
+    },
+    {
+      "resource_uid": "vol-0b2c3d4e5f6a0001",
+      "resource_type": "ebs_volume",
+      "name": "sec-app-root-vol",
+      "region": "us-east-1",
+      "account_id": "222233334444",
+      "is_public": false,
+      "sensitivity": "medium",
+      "attributes": {
+        "size_gb": 50,
+        "volume_type": "gp3",
+        "encrypted": true,
+        "state": "in-use",
+        "attached_instance_ids": ["i-0b2c3d4e5f6a0001"]
+      },
+      "tags": {"Environment": "prod"}
+    },
+    {
+      "resource_uid": "arn:aws:iam::222233334444:user/sec-auditor",
+      "resource_type": "iam_user",
+      "name": "sec-auditor",
+      "region": "global",
+      "account_id": "222233334444",
+      "is_public": false,
+      "sensitivity": "low",
+      "attributes": {
+        "password_enabled": true,
+        "mfa_enabled": true,
+        "attached_policy_arns": ["arn:aws:iam::222233334444:policy/SecReadOnlyAuditPolicy"],
+        "inline_policies": [],
+        "access_keys": []
+      },
+      "tags": {"Team": "security"}
+    },
+    {
+      "resource_uid": "arn:aws:iam::222233334444:role/sec-app-least-priv-role",
+      "resource_type": "iam_role",
+      "name": "sec-app-least-priv-role",
+      "region": "global",
+      "account_id": "222233334444",
+      "is_public": false,
+      "sensitivity": "medium",
+      "attributes": {
+        "assume_role_policy": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Sid": "AllowEC2Assume",
+              "Effect": "Allow",
+              "Principal": {"Service": "ec2.amazonaws.com"},
+              "Action": "sts:AssumeRole"
+            }
+          ]
+        },
+        "attached_policy_arns": ["arn:aws:iam::222233334444:policy/SecScopedBucketReadPolicy"],
+        "inline_policies": [],
+        "days_since_last_used": 1
+      },
+      "tags": {"Environment": "prod"}
+    },
+    {
+      "resource_uid": "arn:aws:iam::222233334444:role/sec-lambda-role",
+      "resource_type": "iam_role",
+      "name": "sec-lambda-role",
+      "region": "global",
+      "account_id": "222233334444",
+      "is_public": false,
+      "sensitivity": "low",
+      "attributes": {
+        "assume_role_policy": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Sid": "AllowLambdaAssume",
+              "Effect": "Allow",
+              "Principal": {"Service": "lambda.amazonaws.com"},
+              "Action": "sts:AssumeRole"
+            }
+          ]
+        },
+        "attached_policy_arns": ["arn:aws:iam::222233334444:policy/SecScopedBucketReadPolicy"],
+        "inline_policies": [],
+        "days_since_last_used": 1
+      },
+      "tags": {"Environment": "prod"}
+    },
+    {
+      "resource_uid": "arn:aws:iam::222233334444:policy/SecScopedBucketReadPolicy",
+      "resource_type": "iam_policy",
+      "name": "SecScopedBucketReadPolicy",
+      "region": "global",
+      "account_id": "222233334444",
+      "is_public": false,
+      "sensitivity": "low",
+      "attributes": {
+        "is_aws_managed": false,
+        "document": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Sid": "ReadOnlyAppAssetsPrefix",
+              "Effect": "Allow",
+              "Action": ["s3:GetObject"],
+              "Resource": ["arn:aws:s3:::sec-prod-encrypted-vault/app-config/*"]
+            }
+          ]
+        }
+      },
+      "tags": {}
+    },
+    {
+      "resource_uid": "arn:aws:iam::222233334444:policy/SecReadOnlyAuditPolicy",
+      "resource_type": "iam_policy",
+      "name": "SecReadOnlyAuditPolicy",
+      "region": "global",
+      "account_id": "222233334444",
+      "is_public": false,
+      "sensitivity": "low",
+      "attributes": {
+        "is_aws_managed": false,
+        "document": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Sid": "DescribeMetadataOnly",
+              "Effect": "Allow",
+              "Action": ["ec2:DescribeInstances", "s3:ListAllMyBuckets"],
+              "Resource": "*"
+            }
+          ]
+        }
+      },
+      "tags": {}
+    },
+    {
+      "resource_uid": "arn:aws:s3:::sec-prod-encrypted-vault",
+      "resource_type": "s3_bucket",
+      "name": "sec-prod-encrypted-vault",
+      "region": "us-east-1",
+      "account_id": "222233334444",
+      "is_public": false,
+      "sensitivity": "critical",
+      "attributes": {
+        "public_access_block": {
+          "block_public_acls": true,
+          "ignore_public_acls": true,
+          "block_public_policy": true,
+          "restrict_public_buckets": true
+        },
+        "encryption_enabled": true,
+        "encryption_algorithm": "aws:kms",
+        "versioning_enabled": true,
+        "acl_public_read": false,
+        "acl_public_write": false,
+        "bucket_policy": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Sid": "EnforceTLS",
+              "Effect": "Deny",
+              "Principal": "*",
+              "Action": "s3:*",
+              "Resource": [
+                "arn:aws:s3:::sec-prod-encrypted-vault",
+                "arn:aws:s3:::sec-prod-encrypted-vault/*"
+              ],
+              "Condition": {"Bool": {"aws:SecureTransport": "false"}}
+            }
+          ]
+        }
+      },
+      "tags": {"Environment": "prod", "DataClassification": "PII"}
+    },
+    {
+      "resource_uid": "arn:aws:rds:us-east-1:222233334444:db:sec-prod-postgres",
+      "resource_type": "rds_instance",
+      "name": "sec-prod-postgres",
+      "region": "us-east-1",
+      "account_id": "222233334444",
+      "is_public": false,
+      "sensitivity": "critical",
+      "attributes": {
+        "engine": "postgres",
+        "engine_version": "16.4",
+        "port": 5432,
+        "publicly_accessible": false,
+        "storage_encrypted": true,
+        "multi_az": true,
+        "deletion_protection": true,
+        "vpc_id": "vpc-0b2c3d4e5f6a0001",
+        "subnet_ids": ["subnet-0b2c3d4e5f6a0002"],
+        "security_group_ids": ["sg-0b2c3d4e5f6a0002"]
+      },
+      "tags": {"Environment": "prod", "DataClassification": "Confidential"}
+    },
+    {
+      "resource_uid": "arn:aws:lambda:us-east-1:222233334444:function:sec-report-processor",
+      "resource_type": "lambda_function",
+      "name": "sec-report-processor",
+      "region": "us-east-1",
+      "account_id": "222233334444",
+      "is_public": false,
+      "sensitivity": "low",
+      "attributes": {
+        "runtime": "python3.12",
+        "role_arn": "arn:aws:iam::222233334444:role/sec-lambda-role",
+        "function_url_auth_type": "AWS_IAM",
+        "function_url": null,
+        "vpc_id": "vpc-0b2c3d4e5f6a0001"
+      },
+      "tags": {"Environment": "prod"}
+    }
+  ],
+  "relationships": [
+    {"source_uid": "igw-0b2c3d4e5f6a0001", "target_uid": "vpc-0b2c3d4e5f6a0001", "edge_type": "ATTACHED_TO", "is_exploitable": false, "condition_status": "structural", "metadata": {}},
+    {"source_uid": "subnet-0b2c3d4e5f6a0001", "target_uid": "vpc-0b2c3d4e5f6a0001", "edge_type": "IN_VPC", "is_exploitable": false, "condition_status": "structural", "metadata": {}},
+    {"source_uid": "subnet-0b2c3d4e5f6a0002", "target_uid": "vpc-0b2c3d4e5f6a0001", "edge_type": "IN_VPC", "is_exploitable": false, "condition_status": "structural", "metadata": {}},
+    {"source_uid": "subnet-0b2c3d4e5f6a0001", "target_uid": "rtb-0b2c3d4e5f6a0001", "edge_type": "ASSOCIATED_ROUTE_TABLE", "is_exploitable": false, "condition_status": "structural", "metadata": {}},
+    {"source_uid": "subnet-0b2c3d4e5f6a0002", "target_uid": "rtb-0b2c3d4e5f6a0001", "edge_type": "ASSOCIATED_ROUTE_TABLE", "is_exploitable": false, "condition_status": "structural", "metadata": {}},
+    {"source_uid": "i-0b2c3d4e5f6a0001", "target_uid": "subnet-0b2c3d4e5f6a0001", "edge_type": "IN_SUBNET", "is_exploitable": false, "condition_status": "structural", "metadata": {}},
+    {"source_uid": "i-0b2c3d4e5f6a0001", "target_uid": "sg-0b2c3d4e5f6a0001", "edge_type": "MEMBER_OF_SG", "is_exploitable": false, "condition_status": "structural", "metadata": {}},
+    {"source_uid": "vol-0b2c3d4e5f6a0001", "target_uid": "i-0b2c3d4e5f6a0001", "edge_type": "ATTACHED_TO", "is_exploitable": false, "condition_status": "structural", "metadata": {}},
+    {"source_uid": "arn:aws:rds:us-east-1:222233334444:db:sec-prod-postgres", "target_uid": "subnet-0b2c3d4e5f6a0002", "edge_type": "IN_SUBNET", "is_exploitable": false, "condition_status": "structural", "metadata": {}},
+    {"source_uid": "arn:aws:rds:us-east-1:222233334444:db:sec-prod-postgres", "target_uid": "sg-0b2c3d4e5f6a0002", "edge_type": "MEMBER_OF_SG", "is_exploitable": false, "condition_status": "structural", "metadata": {}},
+    {"source_uid": "i-0b2c3d4e5f6a0001", "target_uid": "arn:aws:iam::222233334444:role/sec-app-least-priv-role", "edge_type": "ATTACHED_TO", "is_exploitable": false, "condition_status": "structural", "metadata": {"via": "instance_profile"}},
+    {"source_uid": "arn:aws:lambda:us-east-1:222233334444:function:sec-report-processor", "target_uid": "arn:aws:iam::222233334444:role/sec-lambda-role", "edge_type": "USES_EXECUTION_ROLE", "is_exploitable": false, "condition_status": "structural", "metadata": {}},
+    {"source_uid": "arn:aws:iam::222233334444:user/sec-auditor", "target_uid": "arn:aws:iam::222233334444:policy/SecReadOnlyAuditPolicy", "edge_type": "ATTACHED_TO", "is_exploitable": false, "condition_status": "structural", "metadata": {}},
+    {"source_uid": "arn:aws:iam::222233334444:role/sec-app-least-priv-role", "target_uid": "arn:aws:iam::222233334444:policy/SecScopedBucketReadPolicy", "edge_type": "ATTACHED_TO", "is_exploitable": false, "condition_status": "structural", "metadata": {}},
+    {"source_uid": "arn:aws:iam::222233334444:role/sec-lambda-role", "target_uid": "arn:aws:iam::222233334444:policy/SecScopedBucketReadPolicy", "edge_type": "ATTACHED_TO", "is_exploitable": false, "condition_status": "structural", "metadata": {}}
+  ]
+}

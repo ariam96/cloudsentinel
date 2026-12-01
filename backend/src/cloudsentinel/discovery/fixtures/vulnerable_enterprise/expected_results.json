@@ -1,0 +1,46 @@
+{
+  "scenario": "vulnerable_enterprise",
+  "expected_min_findings": 12,
+  "expected_rule_matches": [
+    {"rule_id": "CS-NET-001", "resource_uid": "i-0a1b2c3d4e5f0001", "confidence": "confirmed"},
+    {"rule_id": "CS-NET-002", "resource_uid": "sg-0a1b2c3d4e5f0001", "confidence": "confirmed"},
+    {"rule_id": "CS-NET-003", "resource_uid": "sg-0a1b2c3d4e5f0002", "confidence": "confirmed"},
+    {"rule_id": "CS-IAM-001", "resource_uid": "arn:aws:iam::111122223333:policy/FullWildcardAdminPolicy", "confidence": "confirmed"},
+    {"rule_id": "CS-IAM-002", "resource_uid": "arn:aws:iam::111122223333:policy/Ec2BroadDataAndPassRolePolicy", "confidence": "confirmed"},
+    {"rule_id": "CS-IAM-003", "resource_uid": "arn:aws:iam::111122223333:policy/OpsPrivEscPolicy", "confidence": "confirmed"},
+    {"rule_id": "CS-IAM-004", "resource_uid": "arn:aws:iam::111122223333:role/cross-account-ops-role", "confidence": "confirmed"},
+    {"rule_id": "CS-IAM-005", "resource_uid": "arn:aws:iam::111122223333:user/legacy-deploy-bot", "confidence": "potential"},
+    {"rule_id": "CS-S3-001", "resource_uid": "arn:aws:s3:::prod-public-reports-bucket", "confidence": "confirmed"},
+    {"rule_id": "CS-S3-002", "resource_uid": "arn:aws:s3:::prod-customer-pii-data", "confidence": "confirmed"},
+    {"rule_id": "CS-RDS-001", "resource_uid": "arn:aws:rds:us-east-1:111122223333:db:prod-analytics-db", "confidence": "confirmed"},
+    {"rule_id": "CS-EBS-001", "resource_uid": "vol-0a1b2c3d4e5f0001", "confidence": "confirmed"},
+    {"rule_id": "CS-EC2-001", "resource_uid": "i-0a1b2c3d4e5f0001", "confidence": "confirmed"},
+    {"rule_id": "CS-LAM-001", "resource_uid": "arn:aws:lambda:eu-west-1:111122223333:function:invoice-export-fn", "confidence": "confirmed"}
+  ],
+  "forbidden_false_positives": [
+    {"rule_id": "CS-NET-001", "resource_uid": "i-0a1b2c3d4e5f0002"}
+  ],
+  "expected_attack_paths": [
+    {
+      "entry_uid": "i-0a1b2c3d4e5f0001",
+      "target_uid": "arn:aws:s3:::prod-customer-pii-data",
+      "min_severity": "critical"
+    },
+    {
+      "entry_uid": "arn:aws:iam::111122223333:role/cross-account-ops-role",
+      "target_uid": "arn:aws:rds:us-east-1:111122223333:db:prod-analytics-db",
+      "min_severity": "critical"
+    },
+    {
+      "entry_uid": "arn:aws:rds:us-east-1:111122223333:db:prod-analytics-db",
+      "target_uid": "arn:aws:rds:us-east-1:111122223333:db:prod-analytics-db",
+      "min_severity": "high"
+    },
+    {
+      "entry_uid": "arn:aws:lambda:eu-west-1:111122223333:function:invoice-export-fn",
+      "target_uid": "arn:aws:s3:::prod-customer-pii-data",
+      "min_severity": "high"
+    }
+  ],
+  "expected_posture_score_max": 40.0
+}

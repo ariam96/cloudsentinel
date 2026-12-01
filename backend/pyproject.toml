@@ -1,0 +1,89 @@
+[build-system]
+requires = ["hatchling>=1.25.0,<2.0.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "cloudsentinel"
+version = "0.1.0"
+description = "Cloud Security Posture Management (CSPM) & Attack Path Analyzer for AWS"
+license = { text = "Apache-2.0" }
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "fastapi>=0.115.6,<0.116.0",
+    "uvicorn[standard]>=0.32.1,<0.35.0",
+    "pydantic>=2.10.3,<3.0.0",
+    "pydantic-settings>=2.7.0,<3.0.0",
+    "email-validator>=2.2.0,<3.0.0",
+    "sqlalchemy>=2.0.36,<2.1.0",
+    "alembic>=1.14.0,<1.16.0",
+    "psycopg[binary]>=3.2.3,<3.3.0",
+    "networkx>=3.4.2,<3.5.0",
+    "boto3>=1.35.80,<1.37.0",
+    "argon2-cffi>=23.1.0,<24.0.0",
+    "pyjwt>=2.10.1,<3.0.0",
+    "python-multipart>=0.0.20,<0.1.0",
+    "structlog>=24.4.0,<25.0.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.3.4,<9.0.0",
+    "pytest-cov>=6.0.0,<7.0.0",
+    "httpx>=0.28.1,<0.29.0",
+    "ruff>=0.8.4,<0.10.0",
+    "mypy>=1.13.0,<1.15.0",
+    "types-networkx>=3.3.0.20241020",
+    "boto3-stubs[ec2,iam,s3,rds,lambda,sts]>=1.35.80,<1.37.0",
+    "moto[ec2,iam,s3,rds,awslambda,sts]>=5.0.24,<5.2.0",
+    "bandit>=1.8.0,<2.0.0",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/cloudsentinel"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = [
+    "E",    # pycodestyle errors
+    "W",    # pycodestyle warnings
+    "F",    # pyflakes
+    "I",    # isort
+    "B",    # flake8-bugbear
+    "UP",   # pyupgrade
+    "S",    # flake8-bandit (security)
+    "SIM",  # flake8-simplify
+    "RUF",  # ruff-specific rules
+]
+ignore = [
+    "S101", # assert allowed in tests (per-file override below)
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**/*.py" = ["S101", "S105", "S106"]
+"alembic/**/*.py" = ["E501"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+warn_return_any = true
+warn_unused_configs = true
+disallow_untyped_defs = true
+plugins = ["pydantic.mypy"]
+mypy_path = "src"
+
+[[tool.mypy.overrides]]
+module = ["alembic.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-v --strict-markers --tb=short"
+markers = [
+    "unit: fast isolated unit tests",
+    "integration: database and API integration tests",
+    "security: security control verification tests",
+]
