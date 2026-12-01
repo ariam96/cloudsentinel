@@ -54,7 +54,7 @@ class FindingStatus(StrEnum):
 class ResourceType(StrEnum):
     """Supported AWS resource types plus virtual threat-origin nodes."""
 
-    # 12 core AWS infrastructure types (Module A)
+    # Core AWS infrastructure resource types
     EC2_INSTANCE = "ec2_instance"
     EBS_VOLUME = "ebs_volume"
     SECURITY_GROUP = "security_group"

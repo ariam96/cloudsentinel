@@ -1,39 +1,37 @@
-# CloudSentinel Architecture
+# Architecture
 
-## Overview
-
-CloudSentinel is a modular Cloud Security Posture Management (CSPM) and Attack Path Analysis platform targeting AWS environments. It separates **resource discovery**, **deterministic security detection**, **explicitly conditioned attack-path graph analysis**, **explainable risk scoring**, **advisory remediation**, **persistence**, and **presentation** via strict immutable domain contracts (`cloudsentinel.domain`).
+CloudSentinel is structured as a modular FastAPI backend backed by PostgreSQL 16, with a React/TypeScript frontend planned on top of the `/api/v1` API. Shared Pydantic models and `Protocol` definitions live in `cloudsentinel.domain` so discovery, detection, graph analysis, scoring, and persistence stay decoupled and easy to test in isolation.
 
 ```mermaid
 flowchart TB
-    subgraph Client["Frontend SPA (React + TypeScript + Vite)"]
+    subgraph Client["Frontend (React + TypeScript + Vite)"]
         UI_Dash["Dashboard & Trends (Recharts)"]
-        UI_Graph["Attack Path Explorer (React Flow)"]
-        UI_Inv["Resource Inventory & Findings"]
+        UI_Graph["Attack Path Graph (React Flow)"]
+        UI_Inv["Inventory & Findings"]
     end
 
-    subgraph API["API Layer (FastAPI + Pydantic v2)"]
-        AuthMW["JWT / Cookie Auth + RBAC"]
-        Routers["REST Routers (/api/v1/*)"]
-        ErrMW["RFC 7807 Errors + Redacting Logger"]
+    subgraph API["API Layer (FastAPI)"]
+        AuthMW["Auth (JWT / Cookies) & RBAC"]
+        Routers["REST Endpoints (/api/v1)"]
+        ErrMW["RFC 7807 Errors & Log Redaction"]
     end
 
-    subgraph Core["Deterministic Analysis Core"]
-        Disc["Module A: Discovery"]
-        IAM["Module B: IAM Analyzer"]
-        Net["Module C: Network Exposure"]
-        Rules["Module D: Detection Engine"]
-        Graph["Module E: NetworkX Attack Paths"]
-        Score["Module F: Risk Scoring"]
-        Rem["Module G: Advisory Remediation"]
+    subgraph Core["Analysis Core"]
+        Disc["Discovery"]
+        IAM["IAM Policy Analyzer"]
+        Net["Network Exposure Analyzer"]
+        Rules["Detection Engine"]
+        Graph["Attack Path Engine (NetworkX)"]
+        Score["Risk Scoring"]
+        Rem["Advisory Remediation"]
     end
 
-    subgraph Providers["Resource Providers"]
-        Demo["DemoResourceProvider (Fixtures)"]
-        AWS["AwsResourceProvider (Read-Only Boto3)"]
+    subgraph Providers["Providers"]
+        Demo["Demo Fixtures"]
+        AWS["Read-Only Boto3"]
     end
 
-    subgraph DB["Persistence (SQLAlchemy 2.0 + Alembic)"]
+    subgraph DB["Storage (SQLAlchemy 2.0 + Alembic)"]
         PG[("PostgreSQL 16")]
     end
 
@@ -43,22 +41,22 @@ flowchart TB
     Core --> DB
 ```
 
-## Module Boundaries
+## Package layout
 
-| Module | Package | Responsibility |
+| Component | Package | Notes |
 | :--- | :--- | :--- |
-| Domain Contracts | `cloudsentinel.domain` | Frozen Pydantic models, enums, and `Protocol` interfaces shared by all layers. Zero dependencies on sibling modules. |
-| Discovery (Module A) | `cloudsentinel.discovery` | `DemoResourceProvider` (synthetic fixtures) and `AwsResourceProvider` (multi-region read-only Boto3 collectors). |
-| Security Detection (Modules B, C, D) | `cloudsentinel.detection` | Deterministic `RuleRegistry`, IAM policy/privilege-escalation analyzer, and 3-factor CIDR/RouteTable/IGW network exposure analyzer. |
-| Attack Path Engine (Module E) | `cloudsentinel.graph` | `NetworkX` `MultiDiGraph` separating structural topology edges from explicitly verified exploitable transition edges. |
-| Risk Scoring (Module F) | `cloudsentinel.scoring` | Explainable 0–100 mathematical risk & posture scoring formulas emitting full `ScoreBreakdown` payloads. |
-| Advisory Remediation (Module G) | `cloudsentinel.remediation` | Safely parameterized AWS CLI and Terraform snippets with operational impact warnings (advisory-only). |
-| Persistence | `cloudsentinel.db` | SQLAlchemy 2.0 models across 9 tables with reversible Alembic migrations targeting PostgreSQL 16. |
-| API & Auth | `cloudsentinel.api`, `cloudsentinel.services` | FastAPI routers, Argon2id + JWT/HttpOnly cookie authentication, RBAC (`admin`, `analyst`, `viewer`), RFC 7807 Problem Details, and audit logging. |
+| Domain models | `cloudsentinel.domain` | Frozen Pydantic models, enums, and protocols shared across layers. |
+| Discovery | `cloudsentinel.discovery` | Offline fixture loader (`DemoResourceProvider`) and read-only multi-region AWS collectors (`AwsResourceProvider`). |
+| Detection | `cloudsentinel.detection` | Rule registry, IAM policy/privilege-escalation checks, and CIDR/route-table/IGW reachability checks. |
+| Attack paths | `cloudsentinel.graph` | NetworkX `MultiDiGraph` separating structural edges from conditioned exploitable transitions. |
+| Risk scoring | `cloudsentinel.scoring` | Formula-based 0-100 risk and posture scoring with per-factor breakdowns. |
+| Remediation | `cloudsentinel.remediation` | Parameterized AWS CLI and Terraform examples with operational impact notes. |
+| Persistence | `cloudsentinel.db` | 9 SQLAlchemy 2.0 tables with reversible Alembic migrations targeting PostgreSQL 16. |
+| API & auth | `cloudsentinel.api`, `cloudsentinel.services` | FastAPI routers, Argon2id password hashing, rotating refresh tokens, RBAC, RFC 7807 errors, and audit logs. |
 
-## Core Security Invariants
+## Design constraints
 
-1. **Deterministic Security Decisions**: No LLM is used to classify vulnerabilities or assign risk scores.
-2. **Read-Only AWS Posture**: AWS collectors invoke an allowlisted set of read-only APIs only and never modify cloud state or collect secret material/customer data.
-3. **Explicitly Conditioned Graphs**: Graph adjacency alone never implies exploitability; every exploitable edge records the verified network or IAM authorization conditions (including explicit `Deny` evaluation).
-4. **Confirmed vs. Potential Findings**: Confirmed misconfigurations are explicitly separated from heuristic/conditional potential risks.
+1. **Deterministic analysis:** Findings and risk scores are computed from static IAM/network rules and documented formulas so every result is reproducible and unit testable.
+2. **Read-only AWS access:** Collectors only call read-only metadata APIs (`describe_*`, `list_*`, `get_*`). The platform never modifies AWS resources or downloads object payloads or secrets.
+3. **Conditioned attack edges:** Being connected in AWS topology does not mean a resource is exploitable. Each exploitable edge carries the specific network or IAM evidence (including explicit `Deny` checks) that permits the hop.
+4. **Confirmed vs. potential findings:** Concrete misconfigurations are tagged `confirmed`; heuristic checks (such as stale keys or condition-gated policies) are tagged `potential`.

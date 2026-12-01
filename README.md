@@ -1,47 +1,46 @@
 # CloudSentinel
 
-**Cloud Security Posture Management (CSPM) & Attack Path Analyzer for AWS**
+Cloud security posture management (CSPM) and attack-path analysis for AWS.
 
-CloudSentinel discovers AWS infrastructure resources, evaluates IAM and network security posture using deterministic detection rules, models explicitly conditioned attack graphs with NetworkX, computes transparent risk scores, and generates advisory remediation guidance.
+CloudSentinel inventories AWS resources, checks IAM and network configurations against deterministic rules, builds a resource graph in NetworkX to surface multi-hop attack paths, scores asset and environment risk, and outputs advisory AWS CLI / Terraform remediation snippets.
 
-> **Status:** Active iterative development — see [docs/development-checklist.md](docs/development-checklist.md) for verified module completion status.
+Track current implementation progress in [docs/development-checklist.md](docs/development-checklist.md).
 
-## Core Capabilities
+## Features
 
-- **Dual Operating Modes**:
-  - **Demo Mode**: Runs completely offline with two realistic synthetic AWS environments (`vulnerable_enterprise` and `secure_baseline`) — zero AWS credentials or cloud spend required.
-  - **AWS Mode (Read-Only)**: Connects via read-only Boto3 APIs / STS AssumeRole without modifying infrastructure or collecting secrets/customer data.
-- **Deterministic Security Analysis**: Rule-based IAM policy evaluation (Allow/Deny precedence, wildcards, privilege escalation combinations, risky trust policies) and 3-factor network exposure analysis (public IP + route table to IGW + permissive SG ingress).
-- **Attack Path Graph Engine**: Models structural topology separately from explicitly verified exploitable transitions to uncover multi-hop attack chains from exposed entry points to sensitive targets.
-- **Transparent Risk Scoring & Advisory Remediation**: Documented mathematical scoring formulas with full score breakdowns and safely parameterized AWS CLI / Terraform guidance (advisory-only by default).
+- **Demo mode (offline):** Ships with two synthetic AWS snapshots (`vulnerable_enterprise` and `secure_baseline`) so you can run the full analysis pipeline locally without AWS credentials or cloud costs.
+- **Read-only AWS mode:** Discovers resources via read-only Boto3 calls / STS `AssumeRole`. Never mutates infrastructure or reads secrets or object data.
+- **IAM & network analysis:** Evaluates IAM policies (Allow/Deny precedence, wildcards, privilege-escalation patterns, trust policies) and checks actual internet exposure across public IPs, route tables, internet gateways, and security groups.
+- **Attack-path graph:** Keeps structural topology edges separate from exploitable transitions so paths are only flagged when network and authorization conditions hold.
+- **Explainable scoring & advisory remediation:** Documents the scoring formula and breaks down every score by factor. Remediation commands are advisory only.
 
-## Repository Layout
+## Repository layout
 
 ```text
 cloudsentinel/
 ├── backend/              # Python 3.12+, FastAPI, SQLAlchemy 2.0, Alembic, NetworkX, Boto3
-├── frontend/             # React, TypeScript, Vite, Tailwind CSS, React Flow, Recharts (Phase 6)
+├── frontend/             # React, TypeScript, Vite, Tailwind, React Flow, Recharts (in progress)
 ├── infra/
-│   ├── docker/           # Multi-stage non-root Dockerfiles & Nginx config
-│   └── terraform/        # Least-privilege IAM policy & optional AWS test lab (Phase 7)
-├── docs/                 # Architecture, risk scoring, security model, checklist
-└── docker-compose.yml    # PostgreSQL 16 + Backend + Frontend
+│   ├── docker/           # Multi-stage non-root Dockerfiles and Nginx config
+│   └── terraform/        # Read-only IAM policy and optional AWS test lab (planned)
+├── docs/                 # Architecture notes, scoring docs, progress tracker
+└── docker-compose.yml    # PostgreSQL 16 + backend stack
 ```
 
-## Quick Start (Phase 1 — Backend Foundation)
+## Getting started
 
-### Local Development with `uv` (Python 3.12+)
+### Local setup (`uv`, Python 3.12+)
 
 ```bash
 cd backend
-uv sync --all-extras
+uv sync --extra dev
 uv run alembic upgrade head
 uv run pytest
 uv run ruff check src tests
 uv run mypy src
 ```
 
-### Docker Compose (PostgreSQL 16 + Backend)
+### Docker Compose (PostgreSQL 16 + API)
 
 ```bash
 cp .env.example .env
@@ -50,4 +49,4 @@ docker compose up --build
 
 ## License
 
-Licensed under the [Apache License 2.0](LICENSE).
+Apache License 2.0. See [LICENSE](LICENSE).
