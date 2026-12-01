@@ -6,11 +6,13 @@ import pytest
 from alembic import command
 from alembic.config import Config
 from fastapi.testclient import TestClient
-from sqlalchemy import inspect
+from sqlalchemy import inspect, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from cloudsentinel.db.base import Base
 from cloudsentinel.db.models import EnvironmentModel, ResourceModel, ScanModel
+from cloudsentinel.db.session import create_db_engine
 
 BACKEND_ROOT = Path(__file__).resolve().parents[2]
 
@@ -24,17 +26,18 @@ def test_alembic_upgrade_downgrade_upgrade_cycle(tmp_path: Path, test_database_u
         else f"sqlite:///{(tmp_path / 'alembic_cycle.db').as_posix()}"
     )
 
-    alembic_cfg = Config(str(BACKEND_ROOT / "alembic.ini"))
-    alembic_cfg.set_main_option("script_location", str(BACKEND_ROOT / "alembic"))
-    alembic_cfg.set_main_option("sqlalchemy.url", db_url)
-
-    command.downgrade(alembic_cfg, "base")
-    command.upgrade(alembic_cfg, "head")
-
-    from cloudsentinel.db.session import create_db_engine
-
     engine = create_db_engine(db_url)
     try:
+        # Start from a clean schema regardless of prior test fixtures on shared Postgres DBs.
+        Base.metadata.drop_all(bind=engine)
+        with engine.begin() as conn:
+            conn.execute(text("DROP TABLE IF EXISTS alembic_version"))
+
+        alembic_cfg = Config(str(BACKEND_ROOT / "alembic.ini"))
+        alembic_cfg.set_main_option("script_location", str(BACKEND_ROOT / "alembic"))
+        alembic_cfg.set_main_option("sqlalchemy.url", db_url)
+
+        command.upgrade(alembic_cfg, "head")
         tables = set(inspect(engine).get_table_names())
         expected_tables = {
             "users",
@@ -49,11 +52,14 @@ def test_alembic_upgrade_downgrade_upgrade_cycle(tmp_path: Path, test_database_u
             "alembic_version",
         }
         assert expected_tables.issubset(tables)
+
+        command.downgrade(alembic_cfg, "base")
+        remaining = set(inspect(engine).get_table_names()) - {"alembic_version"}
+        assert not (expected_tables - {"alembic_version"}).intersection(remaining)
+
+        command.upgrade(alembic_cfg, "head")
     finally:
         engine.dispose()
-
-    command.downgrade(alembic_cfg, "base")
-    command.upgrade(alembic_cfg, "head")
 
 
 @pytest.mark.integration
