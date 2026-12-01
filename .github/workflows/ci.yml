@@ -86,8 +86,97 @@ jobs:
       - name: Run Pytest suite against PostgreSQL 16
         run: uv run pytest --cov=cloudsentinel --cov-report=term-missing
 
+  frontend-quality:
+    name: Frontend Typecheck, Lint, Vitest & Build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: TypeScript typecheck
+        run: npm run typecheck
+
+      - name: ESLint
+        run: npm run lint
+
+      - name: Vitest unit tests
+        run: npm run test
+
+      - name: Vite production build
+        run: npm run build
+
+  e2e-playwright:
+    name: End-to-End Tests (Playwright + Live API)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: cloudsentinel_e2e
+          POSTGRES_USER: cloudsentinel
+          POSTGRES_PASSWORD: e2e_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U cloudsentinel -d cloudsentinel_e2e"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+    env:
+      CLOUDSENTINEL_ENV: development
+      CLOUDSENTINEL_DATABASE_URL: postgresql+psycopg://cloudsentinel:e2e_password@127.0.0.1:5432/cloudsentinel_e2e
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Prepare backend & migrate PostgreSQL
+        working-directory: backend
+        run: |
+          uv python install 3.12
+          uv sync --frozen --extra dev
+          uv run alembic upgrade head
+
+      - name: Install frontend & Playwright Chromium
+        working-directory: frontend
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Run Playwright E2E suite against live FastAPI & Vite
+        run: |
+          (cd backend && uv run uvicorn cloudsentinel.main:app --host 127.0.0.1 --port 8000) &
+          BACKEND_PID=$!
+          (cd frontend && npm run dev) &
+          FRONTEND_PID=$!
+          trap "kill $BACKEND_PID $FRONTEND_PID 2>/dev/null || true" EXIT
+          for i in $(seq 1 30); do
+            curl -sf http://127.0.0.1:8000/health/ready && curl -sf http://127.0.0.1:5173/ && break
+            sleep 1
+          done
+          cd frontend && npx playwright test
+
   docker-build:
-    name: Docker Compose & Backend Image Build
+    name: Docker Compose & Multi-Stage Image Builds
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -97,3 +186,6 @@ jobs:
 
       - name: Build backend Docker image
         run: docker build -f infra/docker/backend.Dockerfile -t cloudsentinel-backend:ci .
+
+      - name: Build frontend Docker image
+        run: docker build -f infra/docker/frontend.Dockerfile -t cloudsentinel-frontend:ci .

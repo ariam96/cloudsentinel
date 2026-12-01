@@ -35,5 +35,18 @@ services:
     security_opt:
       - no-new-privileges:true
 
+  frontend:
+    build:
+      context: .
+      dockerfile: infra/docker/frontend.Dockerfile
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8080:8080"
+    security_opt:
+      - no-new-privileges:true
+
 volumes:
   cloudsentinel_pgdata:

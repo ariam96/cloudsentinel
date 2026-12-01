@@ -35,9 +35,9 @@ Progress tracker across milestones. Items are checked off once implemented and p
 - [x] Dashboard summary, trend, and scan comparison APIs
 
 ## 6. Frontend Dashboard
-- [ ] React + TypeScript + Vite + Tailwind app setup
-- [ ] Auth flow, dashboard charts (Recharts), interactive attack-path graph (React Flow), findings, remediation, inventory, and scan diff views
-- [ ] Vitest unit tests and Playwright E2E suite against a running backend
+- [x] React + TypeScript + Vite + Tailwind app setup
+- [x] Auth flow, dashboard charts (Recharts), interactive attack-path graph (React Flow), findings, remediation, inventory, and scan diff views
+- [x] Vitest unit tests and Playwright E2E suite against a running backend
 
 ## 7. Real AWS Read-Only Integration & Terraform
 - [ ] Multi-region read-only Boto3 collectors with pagination, retries, and graceful `AccessDenied` handling
