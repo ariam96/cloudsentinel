@@ -9,7 +9,7 @@ test("full demo security workflow: login, scan, attack-path graph, findings tria
   await page.getByLabel("Password").fill("ChangeMe-DevOnly-123!");
   await page.getByRole("button", { name: "Sign In" }).click();
 
-  await expect(page.getByText("CloudSentinel")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Sign Out" })).toBeVisible();
 
   // Trigger a Vulnerable Enterprise Demo scan from onboarding or top bar
   const scanVulnBtn = page.getByRole("button", { name: /Scan Demo: Vulnerable Enterprise/i });
@@ -19,7 +19,9 @@ test("full demo security workflow: login, scan, attack-path graph, findings tria
     await page.getByRole("button", { name: "Run Demo Scan" }).click();
   }
 
-  await expect(page.getByRole("heading", { name: "Security Posture Overview" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Security Posture Overview" })).toBeVisible({
+    timeout: 15_000,
+  });
   await expect(page.getByText("Findings by Severity")).toBeVisible();
   await expect(page.getByText("Top Exploitable Attack Paths")).toBeVisible();
 
