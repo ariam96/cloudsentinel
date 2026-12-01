@@ -1,6 +1,6 @@
 """Inter-module Protocol contracts preventing tight coupling across engines."""
 
-from typing import Literal, Protocol
+from typing import Any, Literal, Protocol
 
 from cloudsentinel.domain.enums import ResourceType
 from cloudsentinel.domain.findings import FindingDraft, RemediationAdvice, RuleMatch, RuleMetadata
@@ -32,6 +32,18 @@ class AnalysisContextView(Protocol):
     def outgoing_edges(self, resource_uid: str) -> list[ResourceEdge]: ...
 
     def incoming_edges(self, resource_uid: str) -> list[ResourceEdge]: ...
+
+    def subnet_route_table(self, subnet_uid: str) -> DiscoveredResource | None: ...
+
+    def attached_igws_for_vpc(self, vpc_id: str) -> set[str]: ...
+
+    def security_groups_for_resource(
+        self, resource: DiscoveredResource
+    ) -> list[DiscoveredResource]: ...
+
+    def attached_policies_for_principal(
+        self, principal: DiscoveredResource
+    ) -> list[tuple[str, dict[str, Any]]]: ...
 
 
 class SecurityRule(Protocol):

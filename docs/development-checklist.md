@@ -19,10 +19,10 @@ Progress tracker across milestones. Items are checked off once implemented and p
 - [x] Environments, scans, and resource inventory `/api/v1` endpoints with audit logging
 
 ## 3. IAM & Network Security Analysis
-- [ ] Indexed `AnalysisContext` and `RuleRegistry`
-- [ ] IAM policy and privilege-escalation analyzer
-- [ ] CIDR, route table -> IGW, and port exposure analyzer
-- [ ] Detection rules validated against `vulnerable_enterprise` and `secure_baseline`
+- [x] Indexed `AnalysisContext` and `RuleRegistry`
+- [x] IAM policy and privilege-escalation analyzer
+- [x] CIDR, route table -> IGW, and port exposure analyzer
+- [x] Detection rules validated against `vulnerable_enterprise` and `secure_baseline`
 
 ## 4. Attack Path Graph Engine
 - [ ] NetworkX `MultiDiGraph` builder (structural vs. exploitable edge layers)

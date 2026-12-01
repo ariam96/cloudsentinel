@@ -59,6 +59,7 @@ select = [
     "RUF",  # ruff-specific rules
 ]
 ignore = [
+    "E501", # handled by ruff format; allow readable prose strings in rule descriptions
     "S101", # assert allowed in tests (per-file override below)
 ]
 

@@ -14,6 +14,7 @@ from cloudsentinel.api.errors import register_exception_handlers
 from cloudsentinel.api.v1.router import api_v1_router
 from cloudsentinel.config import Settings, get_settings
 from cloudsentinel.db.session import create_db_engine, create_session_factory
+from cloudsentinel.detection.engine import DetectionEngine
 from cloudsentinel.logging_config import configure_logging
 from cloudsentinel.services.auth_service import AuthService
 from cloudsentinel.services.scan_service import ScanService
@@ -31,7 +32,8 @@ def create_app(
     engine = create_db_engine(cfg.database_url)
     session_factory = create_session_factory(engine)
     auth_service = AuthService(cfg)
-    scan_service = ScanService()
+    detection_engine = DetectionEngine()
+    scan_service = ScanService(detection_runner=detection_engine)
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncGenerator[None, None]:
@@ -55,6 +57,7 @@ def create_app(
     app.state.engine = engine
     app.state.session_factory = session_factory
     app.state.auth_service = auth_service
+    app.state.detection_engine = detection_engine
     app.state.scan_service = scan_service
 
     app.add_middleware(

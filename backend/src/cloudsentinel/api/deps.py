@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from cloudsentinel.api.errors import AppError
 from cloudsentinel.config import Settings
 from cloudsentinel.db.models import UserModel
+from cloudsentinel.detection.engine import DetectionEngine
 from cloudsentinel.domain import UserRole
 from cloudsentinel.services.auth_service import AuthenticationError, AuthService
 from cloudsentinel.services.scan_service import ScanService
@@ -37,6 +38,11 @@ def get_auth_service(request: Request) -> AuthService:
 def get_scan_service(request: Request) -> ScanService:
     service: ScanService = request.app.state.scan_service
     return service
+
+
+def get_detection_engine(request: Request) -> DetectionEngine:
+    engine: DetectionEngine = request.app.state.detection_engine
+    return engine
 
 
 def get_client_ip(request: Request) -> str | None:

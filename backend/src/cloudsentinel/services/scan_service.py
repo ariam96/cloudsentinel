@@ -2,6 +2,7 @@
 
 import uuid
 from datetime import UTC, datetime
+from typing import Protocol
 
 import structlog
 from sqlalchemy.orm import Session
@@ -32,6 +33,10 @@ from cloudsentinel.services.audit_service import record_audit_event
 logger = structlog.get_logger(__name__)
 
 
+class DetectionRunner(Protocol):
+    def run(self, snapshot: DiscoverySnapshot) -> list[FindingDraft]: ...
+
+
 class UnsupportedEnvironmentModeError(ValueError):
     pass
 
@@ -40,7 +45,7 @@ class ScanService:
     def __init__(
         self,
         *,
-        detection_runner: object | None = None,
+        detection_runner: DetectionRunner | None = None,
         graph_engine: GraphEngine | None = None,
         scoring_engine: RiskScoringEngine | None = None,
         remediation_engine: RemediationEngine | None = None,
@@ -111,9 +116,9 @@ class ScanService:
         scan: ScanModel,
         snapshot: DiscoverySnapshot,
     ) -> None:
-        findings: list[FindingDraft] = []
-        if self._detection_runner is not None and hasattr(self._detection_runner, "run"):
-            findings = list(self._detection_runner.run(snapshot))
+        findings: list[FindingDraft] = (
+            self._detection_runner.run(snapshot) if self._detection_runner is not None else []
+        )
 
         graph_result = (
             self._graph_engine.analyze(snapshot, findings)
