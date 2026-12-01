@@ -1,36 +1,61 @@
 """FastAPI application factory with security middleware, structured logging, and health probes."""
 
 import uuid
-from collections.abc import Awaitable, Callable
+from collections.abc import AsyncGenerator, Awaitable, Callable
+from contextlib import asynccontextmanager
 
 import structlog
 from fastapi import FastAPI, Request, Response, status
 from fastapi.middleware.cors import CORSMiddleware
-from sqlalchemy import text
+from sqlalchemy import inspect, text
 
 from cloudsentinel import __version__
 from cloudsentinel.api.errors import register_exception_handlers
+from cloudsentinel.api.v1.router import api_v1_router
 from cloudsentinel.config import Settings, get_settings
 from cloudsentinel.db.session import create_db_engine, create_session_factory
 from cloudsentinel.logging_config import configure_logging
+from cloudsentinel.services.auth_service import AuthService
+from cloudsentinel.services.scan_service import ScanService
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
+def create_app(
+    settings: Settings | None = None,
+    *,
+    bootstrap_data: bool = True,
+) -> FastAPI:
     """Instantiate and configure the CloudSentinel FastAPI application."""
     cfg = settings or get_settings()
     configure_logging(log_level=cfg.log_level, log_json=cfg.log_json)
+
+    engine = create_db_engine(cfg.database_url)
+    session_factory = create_session_factory(engine)
+    auth_service = AuthService(cfg)
+    scan_service = ScanService()
+
+    @asynccontextmanager
+    async def lifespan(_app: FastAPI) -> AsyncGenerator[None, None]:
+        if bootstrap_data and inspect(engine).has_table("users"):
+            with session_factory() as session:
+                auth_service.ensure_bootstrap_data(session)
+        try:
+            yield
+        finally:
+            engine.dispose()
 
     app = FastAPI(
         title=cfg.app_name,
         version=__version__,
         docs_url="/docs" if cfg.env != "production" else None,
         redoc_url="/redoc" if cfg.env != "production" else None,
+        lifespan=lifespan,
     )
 
-    engine = create_db_engine(cfg.database_url)
     app.state.settings = cfg
     app.state.engine = engine
-    app.state.session_factory = create_session_factory(engine)
+    app.state.session_factory = session_factory
+    app.state.auth_service = auth_service
+    app.state.scan_service = scan_service
 
     app.add_middleware(
         CORSMiddleware,
@@ -60,6 +85,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return response
 
     register_exception_handlers(app)
+    app.include_router(api_v1_router, prefix=cfg.api_v1_prefix)
 
     @app.get("/health/live", tags=["health"])
     def health_live() -> dict[str, str]:

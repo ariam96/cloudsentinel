@@ -37,7 +37,7 @@ class Settings(BaseSettings):
     cookie_secure: bool = False
     cookie_samesite: Literal["lax", "strict", "none"] = "lax"
 
-    bootstrap_admin_email: str = "admin@cloudsentinel.local"
+    bootstrap_admin_email: str = "admin@cloudsentinel.dev"
     bootstrap_admin_password: SecretStr = Field(default=SecretStr(_DEV_DEFAULT_ADMIN_PASSWORD))
 
     cors_origins_raw: str = Field(

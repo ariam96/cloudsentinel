@@ -14,9 +14,9 @@ Progress tracker across milestones. Items are checked off once implemented and p
 - [x] GitHub Actions CI (PostgreSQL 16 migrations & tests, linting, typecheck, Bandit, Docker build)
 
 ## 2. Resource Discovery, Auth & Inventory API
-- [ ] `DemoResourceProvider` and fixture snapshot loader
-- [ ] Auth service (Argon2id, JWT access + rotating HttpOnly refresh tokens, RBAC)
-- [ ] Environments, scans, and resource inventory `/api/v1` endpoints with audit logging
+- [x] `DemoResourceProvider` and fixture snapshot loader
+- [x] Auth service (Argon2id, JWT access + rotating HttpOnly refresh tokens, RBAC)
+- [x] Environments, scans, and resource inventory `/api/v1` endpoints with audit logging
 
 ## 3. IAM & Network Security Analysis
 - [ ] Indexed `AnalysisContext` and `RuleRegistry`
